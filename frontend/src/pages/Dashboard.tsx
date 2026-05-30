@@ -5,7 +5,7 @@ import client from '../services/client'
 import { AuthContext } from '../context/AuthContext'
 import DistributeItemModal from '../components/modals/DistributeItemModal'
 import LowStockChordChart from '../components/charts/LowStockChordChart'
-import { Truck, AlertCircle, Package, TrendingDown, TrendingUp, BarChart3, LogOut, CalendarDays, Wallet, DollarSign, PiggyBank, ArrowRightLeft, HardHat, Fuel as FuelIcon } from 'lucide-react'
+import { Truck, AlertCircle, Package, TrendingDown, TrendingUp, BarChart3, LogOut, CalendarDays, Wallet, DollarSign, PiggyBank, ArrowRightLeft, HardHat, Fuel as FuelIcon, Car } from 'lucide-react'
 import GlobalSearch from '../components/common/GlobalSearch'
 
 const fetchItems = async () => (await client.get('/items')).data.data
@@ -39,6 +39,7 @@ const fetchFuelSummary = async () => {
   })
   return { totalQuota, totalDelivered, totalConsumed, totalDeficit, vehicleCount: vehicles.length }
 }
+const fetchBrokenVehicles = async () => (await client.get('/vehicles/broken')).data.data
 
 type CalendarEvent = {
   id: string
@@ -61,6 +62,7 @@ export default function Dashboard() {
   const { data: budgets = [] } = useQuery(['budgets'], fetchBudgets, { refetchInterval: 30000 })
   const { data: projects = [] } = useQuery(['projects'], fetchProjects, { refetchInterval: 60000 })
   const { data: fuelSummary } = useQuery(['fuel-dashboard'], fetchFuelSummary, { refetchInterval: 60000 })
+  const { data: brokenVehicles = [] } = useQuery(['vehicles-broken-count'], fetchBrokenVehicles, { refetchInterval: 20000 })
   const [lowAlerts, setLowAlerts] = useState<any[]>([])
   const [showDistributeModal, setShowDistributeModal] = useState(false)
   const [showUserMenu, setShowUserMenu] = useState(false)
@@ -169,7 +171,7 @@ export default function Dashboard() {
       <GlobalSearch placeholder="بحث شامل في قاعدة البيانات... (تجهيزات، عمليات، جهات، موظفين)" />
 
       {/* ── Stat Cards ── */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4">
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-6 gap-4">
 
         {/* Total Items */}
         <button
@@ -226,7 +228,7 @@ export default function Dashboard() {
           const avgProg = ps.length > 0 ? Math.round(ps.reduce((s: number, p: any) => s + (p.progress || 0), 0) / ps.length) : 0
           return (
             <button
-              onClick={() => navigate('/projects')}
+              onClick={() => navigate('/projects/ongoing')}
               className="rounded-xl border border-border bg-card text-card-foreground shadow-sm hover:shadow-md hover:border-primary/50 transition-all cursor-pointer text-right"
             >
               <div className="flex flex-row items-center justify-between p-6 pb-2">
@@ -242,6 +244,25 @@ export default function Dashboard() {
             </button>
           )
         })()}
+
+        {/* Vehicles Card - shows broken count */}
+        <button
+          onClick={() => navigate('/vehicles/all-broken')}
+          className="rounded-xl border border-border bg-card text-card-foreground shadow-sm hover:shadow-md hover:border-destructive/50 transition-all cursor-pointer text-right"
+        >
+          <div className="flex flex-row items-center justify-between p-6 pb-2">
+            <p className="text-sm font-medium text-muted-foreground">الوسائل المعطبة</p>
+            <Car className="w-4 h-4 text-destructive" />
+          </div>
+          <div className="p-6 pt-0">
+            <p className={`text-3xl font-bold ${brokenVehicles.length > 0 ? 'text-destructive' : 'text-foreground'}`}>{brokenVehicles.length}</p>
+            <p className="text-xs text-muted-foreground mt-1">
+              {brokenVehicles.length > 0
+                ? `${brokenVehicles.length} وسيلة بحاجة للصيانة`
+                : 'جميع الوسائل بحالة جيدة'}
+            </p>
+          </div>
+        </button>
 
         {/* Fuel Card */}
         <button

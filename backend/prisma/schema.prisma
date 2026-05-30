@@ -122,16 +122,19 @@ model Entity {
   category        String    @default("OTHER")
   subCategory     String?
   phone           String
-  unitHead        String?
-  unitHeadPhone   String?
-  securityUnit    String?
-  createdAt       DateTime  @default(now())
+  unitHead            String?
+  unitHeadPhone       String?
+  securityUnit        String?
+  parentAdministration String?
+  propertyStatus      String?
+  createdAt           DateTime  @default(now())
   updatedAt       DateTime  @updatedAt
   employees       Employee[]
   distributions   Distribution[]
   receptionsSent  Reception[]  // جهات مرسلة
   vehicles        Vehicle[]
   projects        Project[]
+  property        Property?
 }
 
 model Employee {
@@ -156,6 +159,8 @@ enum Role {
   REGION_CHIEF
   BATTALION_COMMANDER
   DISTRICT_MANAGER
+  DEPARTMENT_MANAGER
+  ADMINISTRATION_HEAD
 }
 
 enum EntityType {
@@ -304,6 +309,7 @@ model Vehicle {
   status          VehicleStatus @default(OPERATIONAL) // حالة الوسيلة
   breakdownRef    String?       // رقم برقية التعطب
   breakdownDate   DateTime?     // تاريخ برقية التعطب
+  breakdownType   String?       // نوع العطب (محرك, هيكل, كهرباء, إطارات, ...)
   entity          Entity        @relation(fields: [entityId], references: [id])
   entityId        Int
   notes           String?
@@ -311,6 +317,64 @@ model Vehicle {
   createdAt       DateTime      @default(now())
   updatedAt       DateTime      @updatedAt
   fuelRecords     FuelRecord[]
+  breakdowns      VehicleBreakdown[]
+}
+
+model Property {
+  id                       Int      @id @default(autoincrement())
+  entity                   Entity   @relation(fields: [entityId], references: [id], onDelete: Cascade)
+  entityId                 Int      @unique
+
+  // Section 1 - Basic Data
+  parcelNumber             String?  // رقم الرسم العقاري
+  ownerEntity              String?  // الجهة المالكة
+  administrativeDependency String?  // ملكية دولة / ملكية خاصة للدولة / كراء
+  acquisitionDate          DateTime? // تاريخ الاستحواذ
+  geographicLocation       String?  // الموقع الجغرافي
+  coordinates              String?  // الاحداثيات على الخريطة
+
+  // Section 2 - Technical Data
+  totalArea                Float?   // المساحة الإجمالية
+  floorCount               Int?     // عدد الطوابق
+  officeCount              Int?     // عدد المكاتب
+  constructionYear         Int?     // سنة البناء
+  buildingCondition        String?  // ممتازة / جيدة / تحتاج صيانة / متدهورة
+
+  // Section 3 - Security Headquarters Data
+  usingEntity              String?  // الجهة المستغلة
+  exploitationStartDate    DateTime? // تاريخ بداية الاستغلال
+  propertyManager          String?  // هوية المسؤول عن العقار
+
+  // Section 4 - Annexes & Equipment
+  garageParkingSpots       String?  // المرآب وعدد أماكن الوقوف
+  warehouses               String?  // المخازن والمستودعات
+  greenSpaces              String?  // المساحات الخضراء
+  citizenSpace             String?  // فضاء المواطن
+  surveillanceCameras      String?  // كاميرات مراقبة
+  specialSystems           String?  // المنظومات الخاصة
+  fenceStatus              String?  // حالة السياج والتحصينات
+  detentionRoomCount       Int?     // عدد بيوت الاحتفاظ
+  detentionRoomsCompliant  Boolean? // بيوت الاحتفاظ مطابقة للمواصفات
+
+  // Section 5 - Legal & Financial Status
+  propertyDispositionNature String? // طبيعة التصرف في العقار
+  hasLegalDisputes          Boolean? // وجود نزاعات قانونية
+
+  securityUnit             String?
+  createdAt                DateTime @default(now())
+  updatedAt                DateTime @updatedAt
+}
+
+model VehicleBreakdown {
+  id              Int      @id @default(autoincrement())
+  vehicle         Vehicle  @relation(fields: [vehicleId], references: [id], onDelete: Cascade)
+  vehicleId       Int
+  breakdownDate   DateTime
+  breakdownRef    String?
+  breakdownType   String?
+  repairDate      DateTime?
+  notes           String?
+  createdAt       DateTime @default(now())
 }
 
 model FuelPrice {

@@ -4,8 +4,8 @@ import { createUserSchema, updateUserSchema } from '../validation'
 import { humanizePrismaError } from '../utils/prismaError'
 import prisma from '../config/database'
 
-const UNRESTRICTED_ROLES = ['ADMIN', 'REGION_CHIEF', 'BATTALION_COMMANDER', 'DISTRICT_MANAGER']
-const SECTION_CHIEF_EXCLUDED_ROLES = ['REGION_CHIEF', 'BATTALION_COMMANDER', 'DISTRICT_MANAGER']
+const UNRESTRICTED_ROLES = ['ADMIN', 'REGION_CHIEF', 'BATTALION_COMMANDER', 'DISTRICT_MANAGER', 'DEPARTMENT_MANAGER', 'ADMINISTRATION_HEAD']
+const SECTION_CHIEF_EXCLUDED_ROLES = ['REGION_CHIEF', 'BATTALION_COMMANDER', 'DISTRICT_MANAGER', 'DEPARTMENT_MANAGER', 'ADMINISTRATION_HEAD']
 const getSU = (req: Request) => {
   const u = (req as any).user
   return UNRESTRICTED_ROLES.includes(u?.role) ? undefined : (u?.securityUnit ?? undefined)

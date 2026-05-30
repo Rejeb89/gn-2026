@@ -77,6 +77,8 @@ const TopBar: React.FC<TopBarProps> = ({ onToggleSidebar }) => {
                 : user.role === 'REGION_CHIEF' ? 'رئيس منطقة'
                 : user.role === 'BATTALION_COMMANDER' ? 'آمر فوج'
                 : user.role === 'DISTRICT_MANAGER' ? 'مدير اقليم'
+                : user.role === 'DEPARTMENT_MANAGER' ? 'مدير إدارة'
+                : user.role === 'ADMINISTRATION_HEAD' ? 'رئيس إدارة'
                 : 'مستخدم'
               }</p>
               <hr className="my-2 border-border" />

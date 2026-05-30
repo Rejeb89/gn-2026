@@ -14,7 +14,7 @@ export const createUserSchema = z.object({
     .min(1, '👤 الرجاء إدخال اسمك')
     .transform(n => n.trim())
     .optional(),
-  role: z.enum(['ADMIN', 'SECTION_CHIEF', 'USER', 'REGION_CHIEF', 'BATTALION_COMMANDER', 'DISTRICT_MANAGER']).optional(),
+  role: z.enum(['ADMIN', 'SECTION_CHIEF', 'USER', 'REGION_CHIEF', 'BATTALION_COMMANDER', 'DISTRICT_MANAGER', 'DEPARTMENT_MANAGER', 'ADMINISTRATION_HEAD']).optional(),
   personalNumber: z.string()
     .transform(n => n.trim())
     .optional(),
@@ -52,7 +52,7 @@ export const updateUserSchema = z.object({
     .min(1, 'الاسم مطلوب')
     .transform(n => n.trim())
     .optional(),
-  role: z.enum(['ADMIN', 'SECTION_CHIEF', 'USER', 'REGION_CHIEF', 'BATTALION_COMMANDER', 'DISTRICT_MANAGER']).optional(),
+  role: z.enum(['ADMIN', 'SECTION_CHIEF', 'USER', 'REGION_CHIEF', 'BATTALION_COMMANDER', 'DISTRICT_MANAGER', 'DEPARTMENT_MANAGER', 'ADMINISTRATION_HEAD']).optional(),
   personalNumber: z.string()
     .transform(n => n.trim())
     .optional(),

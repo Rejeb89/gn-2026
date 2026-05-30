@@ -17,6 +17,7 @@ import monitoringRoutes from './monitoring'
 import projectsRoutes from './projects'
 import fuelRoutes from './fuel'
 import monthlyServicesRoutes from './monthlyServices'
+import propertiesRoutes from './properties'
 
 const router = Router()
 
@@ -38,5 +39,6 @@ router.use('/monitoring', monitoringRoutes)
 router.use('/projects', projectsRoutes)
 router.use('/fuel', fuelRoutes)
 router.use('/fuel', monthlyServicesRoutes)
+router.use('/properties', propertiesRoutes)
 
 export default router

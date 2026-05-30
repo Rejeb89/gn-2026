@@ -9,6 +9,7 @@ export const vehicleSchema = z.object({
   status:        z.enum(['OPERATIONAL', 'BROKEN']).optional().default('OPERATIONAL'),
   breakdownRef:  z.string().optional().nullable(),
   breakdownDate: z.string().optional().nullable(),   // ISO string from client
+  breakdownType: z.string().optional().nullable(),
   entityId:      z.number().int().positive(),
   notes:         z.string().optional(),
 })

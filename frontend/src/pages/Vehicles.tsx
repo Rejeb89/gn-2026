@@ -2,7 +2,7 @@ import React, { useState, useMemo, useContext } from 'react'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import client from '../services/client'
 import { AuthContext } from '../context/AuthContext'
-import { Plus, Search, Pencil, Trash2, X, Car, Fuel, Building2, ChevronDown, AlertTriangle, CheckCircle2, FileDown } from 'lucide-react'
+import { Plus, Search, Pencil, Trash2, X, Car, Fuel, Building2, ChevronDown, AlertTriangle, CheckCircle2, FileDown, History, CalendarDays, Wrench } from 'lucide-react'
 
 // ─── Constants ────────────────────────────────────────────────────────────────
 const VEHICLE_TYPES = ['وسيلة نقل إدارية', 'مضخة مياه', 'مولد كهربائي', 'أخرى']
@@ -17,11 +17,20 @@ const EMPTY_FORM = {
   status:        'OPERATIONAL' as 'OPERATIONAL' | 'BROKEN',
   breakdownRef:  '',
   breakdownDate: '',
+  breakdownType: '',
   entityId:      0,
   notes:         '',
 }
 
 interface Entity { id: number; name: string; category?: string }
+interface Breakdown {
+  id: number
+  breakdownDate: string
+  breakdownRef?: string | null
+  breakdownType?: string | null
+  repairDate?: string | null
+  notes?: string | null
+}
 interface Vehicle {
   id:             number
   adminNumber:    string
@@ -32,11 +41,13 @@ interface Vehicle {
   status:         'OPERATIONAL' | 'BROKEN'
   breakdownRef?:  string | null
   breakdownDate?: string | null
+  breakdownType?: string | null
   entityId:       number
   entity:         Entity
   securityUnit?:  string | null
   notes?:         string
   createdAt:      string
+  breakdowns?:    Breakdown[]
 }
 
 // ─── Component ────────────────────────────────────────────────────────────────
@@ -51,6 +62,8 @@ export default function Vehicles() {
   const [form, setForm]                 = useState(EMPTY_FORM)
   const [error, setError]               = useState('')
   const [typeInput, setTypeInput]       = useState('')
+  const [showHistory, setShowHistory]   = useState(false)
+  const [historyVehicleId, setHistoryVehicleId] = useState<number | null>(null)
 
   // ── Queries ──────────────────────────────────────────────────────────────
   const { data: vehicles = [], isLoading } = useQuery<Vehicle[]>(
@@ -65,6 +78,12 @@ export default function Vehicles() {
       const res = await client.get('/entities')
       return (res.data.data as Entity[]).filter((e: any) => e.type === 'BENEFICIARY')
     }
+  )
+
+  const { data: historyVehicle, isLoading: historyLoading } = useQuery<Vehicle>(
+    ['vehicle-history', historyVehicleId],
+    async () => (await client.get(`/vehicles/${historyVehicleId}`)).data.data,
+    { enabled: !!historyVehicleId }
   )
 
   // ── Mutations ────────────────────────────────────────────────────────────
@@ -129,6 +148,7 @@ export default function Vehicles() {
       status:        v.status ?? 'OPERATIONAL',
       breakdownRef:  v.breakdownRef || '',
       breakdownDate: v.breakdownDate ? v.breakdownDate.slice(0, 10) : '',
+      breakdownType: v.breakdownType || '',
       entityId:      v.entityId,
       notes:         v.notes || '',
     })
@@ -152,6 +172,7 @@ export default function Vehicles() {
       fuelQuota:     form.fuelQuota !== '' ? Number(form.fuelQuota) : null,
       breakdownRef:  form.status === 'BROKEN' ? (form.breakdownRef || null) : null,
       breakdownDate: form.status === 'BROKEN' ? (form.breakdownDate || null) : null,
+      breakdownType: form.status === 'BROKEN' ? (form.breakdownType || null) : null,
       ...(editing ? { id: editing.id } : {}),
     }
     saveMut.mutate(payload)
@@ -315,7 +336,6 @@ export default function Vehicles() {
           { label: 'إجمالي الوسائل',   value: vehicles.length,                                             icon: <Car className="w-4 h-4" />,                                  cls: '' },
           { label: 'صالحة',             value: vehicles.filter(v => v.status !== 'BROKEN').length,          icon: <CheckCircle2 className="w-4 h-4 text-emerald-500" />,        cls: '' },
           { label: 'معطبة',             value: vehicles.filter(v => v.status === 'BROKEN').length,          icon: <AlertTriangle className="w-4 h-4 text-destructive" />,       cls: '' },
-          { label: 'بنزين رفيع',       value: vehicles.filter(v => v.fuelType === 'بنزين رفيع').length, icon: <Fuel className="w-4 h-4 text-blue-500" />,                   cls: '' },
         ].map(s => (
           <div key={s.label} className="rounded-xl border border-border bg-card px-4 py-3 flex items-center gap-3">
             <div className="text-muted-foreground">{s.icon}</div>
@@ -409,7 +429,8 @@ export default function Vehicles() {
               </thead>
               <tbody>
                 {filtered.map(v => (
-                  <tr key={v.id} className="border-b border-border last:border-0 hover:bg-muted/30 transition">
+                  <tr key={v.id} className="border-b border-border last:border-0 hover:bg-muted/30 transition cursor-pointer"
+                    onClick={() => { setHistoryVehicleId(v.id); setShowHistory(true) }}>
                     <td className="px-4 py-3 font-mono font-semibold text-foreground">{v.adminNumber}</td>
                     <td className="px-4 py-3 text-sm text-foreground">
                       {(v as any).vehicleType ? (v as any).vehicleType : <span className="text-muted-foreground">—</span>}
@@ -425,7 +446,7 @@ export default function Vehicles() {
                       </span>
                     </td>
                     <td className="px-4 py-3 text-sm text-foreground">
-                      {v.fuelQuota != null ? <span className="font-mono">{v.fuelQuota} لتر</span> : <span className="text-muted-foreground">—</span>}
+                      {v.fuelQuota != null ? <span className="font-mono">{v.fuelQuota} لتر</span> : <span className="text-muted-foreground">—</span>}
                     </td>
                     <td className="px-4 py-3">
                       {v.status === 'BROKEN' ? (
@@ -437,8 +458,12 @@ export default function Vehicles() {
                           <CheckCircle2 className="w-3 h-3" />صالحة
                         </span>
                       )}
-                      {v.status === 'BROKEN' && v.breakdownRef && (
-                        <p className="text-xs text-muted-foreground mt-0.5">برقية: {v.breakdownRef}</p>
+                      {v.status === 'BROKEN' && (
+                        <div className="text-xs text-muted-foreground mt-0.5 space-y-0.5">
+                          {v.breakdownType && <p>نوع العطب: {v.breakdownType}</p>}
+                          {v.breakdownDate && <p>تاريخ التعطب: {new Date(v.breakdownDate).toLocaleDateString('ar-TN')}</p>}
+                          {v.breakdownRef && <p>برقية: {v.breakdownRef}</p>}
+                        </div>
                       )}
                     </td>
                     <td className="px-4 py-3">
@@ -454,12 +479,12 @@ export default function Vehicles() {
                     <td className="px-4 py-3">
                       <div className="flex items-center justify-center gap-2">
                         <button
-                          onClick={() => openEdit(v)}
+                          onClick={(e) => { e.stopPropagation(); openEdit(v) }}
                           className="p-1.5 rounded-md hover:bg-muted text-muted-foreground hover:text-foreground transition"
                           title="تعديل"
                         ><Pencil className="w-4 h-4" /></button>
                         <button
-                          onClick={() => { if (confirm(`حذف الوسيلة رقم ${v.adminNumber}؟`)) deleteMut.mutate(v.id) }}
+                          onClick={(e) => { e.stopPropagation(); if (confirm(`حذف الوسيلة رقم ${v.adminNumber}؟`)) deleteMut.mutate(v.id) }}
                           className="p-1.5 rounded-md hover:bg-destructive/10 text-muted-foreground hover:text-destructive transition"
                           title="حذف"
                         ><Trash2 className="w-4 h-4" /></button>
@@ -565,7 +590,7 @@ export default function Vehicles() {
                 <label className="block text-sm font-medium text-foreground mb-1.5">حالة الوسيلة</label>
                 <select
                   value={form.status}
-                  onChange={e => setForm(p => ({ ...p, status: e.target.value as 'OPERATIONAL' | 'BROKEN', breakdownRef: '', breakdownDate: '' }))}
+                  onChange={e => setForm(p => ({ ...p, status: e.target.value as 'OPERATIONAL' | 'BROKEN', breakdownRef: '', breakdownDate: '', breakdownType: '' }))}
                   className="w-full rounded-lg border border-input bg-background px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-ring"
                 >
                   <option value="OPERATIONAL">صالحة</option>
@@ -594,6 +619,15 @@ export default function Vehicles() {
                       type="date"
                       value={form.breakdownDate}
                       onChange={e => setForm(p => ({ ...p, breakdownDate: e.target.value }))}
+                      className="w-full rounded-lg border border-input bg-background px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-ring"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-sm font-medium text-foreground mb-1.5">نوع العطب</label>
+                    <input
+                      value={(form as any).breakdownType || ''}
+                      onChange={e => setForm(p => ({ ...p, breakdownType: e.target.value }))}
+                      placeholder="مثال: محرك, هيكل, كهرباء, إطارات..."
                       className="w-full rounded-lg border border-input bg-background px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-ring"
                     />
                   </div>
@@ -646,6 +680,137 @@ export default function Vehicles() {
                 >إلغاء</button>
               </div>
             </form>
+          </div>
+        </div>
+      )}
+
+      {/* ── History Modal ── */}
+      {showHistory && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
+          <div className="fixed inset-0 bg-black/50" onClick={() => { setShowHistory(false); setHistoryVehicleId(null) }} />
+          <div className="relative w-full max-w-2xl rounded-xl border border-border bg-card shadow-xl z-10 max-h-[90vh] flex flex-col" dir="rtl">
+            <div className="flex items-center justify-between p-5 border-b border-border">
+              <h2 className="text-lg font-bold text-foreground flex items-center gap-2">
+                <History className="w-5 h-5 text-primary" />
+                سجل تعطلات وإصلاحات الوسيلة
+              </h2>
+              <button onClick={() => { setShowHistory(false); setHistoryVehicleId(null) }} className="p-1 rounded-md hover:bg-muted text-muted-foreground">
+                <X className="w-5 h-5" />
+              </button>
+            </div>
+
+            <div className="p-5 overflow-y-auto flex-1">
+              {historyLoading ? (
+                <div className="flex items-center justify-center py-16 text-muted-foreground">
+                  <div className="w-6 h-6 border-2 border-primary border-t-transparent rounded-full animate-spin" />
+                </div>
+              ) : !historyVehicle ? (
+                <div className="text-center py-16 text-muted-foreground">لم يتم العثور على الوسيلة</div>
+              ) : (
+                <div className="space-y-6">
+                  {/* Vehicle info header */}
+                  <div className="rounded-lg bg-muted/30 p-4 space-y-1">
+                    <div className="flex items-center justify-between">
+                      <div className="flex items-center gap-2">
+                        <span className="font-mono font-bold text-lg text-foreground">{historyVehicle.adminNumber}</span>
+                        <span className="text-sm text-muted-foreground">{historyVehicle.vehicleType || historyVehicle.type}</span>
+                      </div>
+                      {historyVehicle.status === 'BROKEN' ? (
+                        <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-destructive/10 text-destructive text-xs font-medium">
+                          <AlertTriangle className="w-3 h-3" />معطلة حالياً
+                        </span>
+                      ) : (
+                        <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-700 text-xs font-medium">
+                          <CheckCircle2 className="w-3 h-3" />صالحة
+                        </span>
+                      )}
+                    </div>
+                    <div className="flex items-center gap-4 text-xs text-muted-foreground">
+                      <span>{historyVehicle.entity?.name}</span>
+                      <span>{historyVehicle.fuelType}</span>
+                      {historyVehicle.fuelQuota != null && <span>{historyVehicle.fuelQuota} لتر</span>}
+                    </div>
+                  </div>
+
+                  {/* Breakdowns timeline */}
+                  <div>
+                    <h3 className="text-sm font-semibold text-foreground mb-4 flex items-center gap-2">
+                      <Wrench className="w-4 h-4 text-muted-foreground" />
+                      سجل التعطلات
+                      {historyVehicle.breakdowns && (
+                        <span className="text-xs text-muted-foreground font-normal">
+                          ({historyVehicle.breakdowns.length} تعطلة)
+                        </span>
+                      )}
+                    </h3>
+
+                    {!historyVehicle.breakdowns || historyVehicle.breakdowns.length === 0 ? (
+                      <div className="text-center py-8 text-muted-foreground">
+                        <CheckCircle2 className="w-10 h-10 mx-auto mb-2 text-emerald-500/50" />
+                        <p className="text-sm">لا توجد تعطلات مسجلة لهذه الوسيلة</p>
+                      </div>
+                    ) : (
+                      <div className="mr-6 pr-4 space-y-0">
+                        {historyVehicle.breakdowns.map((b, idx) => {
+                          const isLast = idx === historyVehicle.breakdowns.length - 1
+                          return (
+                            <div key={b.id} className="relative pb-5 last:pb-0">
+                              {!isLast && (
+                                <div className="absolute right-[-13px] top-3 bottom-0 w-0.5 bg-border" />
+                              )}
+                              <div className="flex items-start gap-3">
+                                <div className={`relative z-10 mt-1.5 w-3 h-3 rounded-full shrink-0 ring-2 ring-background ${
+                                  b.repairDate ? 'bg-emerald-500' : 'bg-destructive'
+                                }`} />
+                                <div className="flex-1 min-w-0">
+                                  {/* Date line */}
+                                  <div className="flex items-center gap-2 flex-wrap">
+                                    <span className="text-xs font-semibold text-muted-foreground flex items-center gap-1">
+                                      <CalendarDays className="w-3 h-3" />
+                                      {new Date(b.breakdownDate).toLocaleDateString('ar-TN', { year: 'numeric', month: 'long', day: 'numeric' })}
+                                    </span>
+                                    {b.repairDate ? (
+                                      <>
+                                        <span className="text-xs text-muted-foreground">←</span>
+                                        <span className="text-xs font-semibold text-emerald-600 flex items-center gap-1">
+                                          <Wrench className="w-3 h-3" />
+                                          تم الإصلاح: {new Date(b.repairDate).toLocaleDateString('ar-TN', { year: 'numeric', month: 'long', day: 'numeric' })}
+                                        </span>
+                                      </>
+                                    ) : (
+                                      <span className="text-xs font-medium text-destructive">لم يتم الإصلاح بعد</span>
+                                    )}
+                                  </div>
+
+                                  {/* Breakdown details */}
+                                  <div className="mt-1.5 space-y-1 bg-muted/20 rounded-lg p-3">
+                                    {b.breakdownType && (
+                                      <p className="text-sm text-foreground">
+                                        <span className="text-muted-foreground">نوع العطب:</span> {b.breakdownType}
+                                      </p>
+                                    )}
+                                    {b.breakdownRef && (
+                                      <p className="text-sm text-muted-foreground">
+                                        برقية: <span className="font-mono">{b.breakdownRef}</span>
+                                      </p>
+                                    )}
+                                    {b.notes && (
+                                      <p className="text-sm text-muted-foreground">
+                                        <span className="text-muted-foreground">ملاحظات:</span> {b.notes}
+                                      </p>
+                                    )}
+                                  </div>
+                                </div>
+                              </div>
+                            </div>
+                          )
+                        })}
+                      </div>
+                    )}
+                  </div>
+                </div>
+              )}
+            </div>
           </div>
         </div>
       )}

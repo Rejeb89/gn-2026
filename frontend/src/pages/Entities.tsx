@@ -18,6 +18,8 @@ interface Entity {
   phone: string
   unitHead?: string
   unitHeadPhone?: string
+  parentAdministration?: string
+  propertyStatus?: string
   createdAt: string
 }
 
@@ -177,6 +179,11 @@ export default function Entities() {
                         <h3 className="font-semibold text-foreground leading-tight truncate group-hover:text-primary transition-colors">
                           {entity.name}
                         </h3>
+                        {entity.parentAdministration && (
+                          <p className="text-xs text-muted-foreground truncate mt-0.5" title="الإدارة التابعة لها">
+                            {entity.parentAdministration}
+                          </p>
+                        )}
                         <span className={`text-xs font-medium ${meta.color}`}>{cat}</span>
                       </div>
                     </div>

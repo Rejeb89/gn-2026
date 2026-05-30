@@ -40,12 +40,12 @@ export const distributionsCount = async (req: Request, res: Response) => {
 export const create = async (req: Request, res: Response) => {
   try {
     const su = (req as any).user?.securityUnit
-    const { name, type, category, subCategory, phone, unitHead, unitHeadPhone } = req.body
+    const { name, type, category, subCategory, phone, unitHead, unitHeadPhone, parentAdministration, propertyStatus } = req.body
     if (!name || !type) {
       return res.status(400).json({ error: 'Missing required fields' })
     }
     const entity = await entityService.createEntity({
-      name, type, category, subCategory, phone: phone || '', unitHead, unitHeadPhone,
+      name, type, category, subCategory, phone: phone || '', unitHead, unitHeadPhone, parentAdministration, propertyStatus,
     }, su)
     res.status(201).json({ data: entity })
   } catch (error: any) {
@@ -55,9 +55,9 @@ export const create = async (req: Request, res: Response) => {
 
 export const update = async (req: Request, res: Response) => {
   try {
-    const { name, category, subCategory, phone, unitHead, unitHeadPhone, type: bodyType } = req.body
+    const { name, category, subCategory, phone, unitHead, unitHeadPhone, type: bodyType, parentAdministration, propertyStatus } = req.body
     const entity = await entityService.updateEntity(parseInt(req.params.id), {
-      name, type: bodyType, category, subCategory, phone, unitHead, unitHeadPhone,
+      name, type: bodyType, category, subCategory, phone, unitHead, unitHeadPhone, parentAdministration, propertyStatus,
     }, getSU(req))
     res.json({ data: entity })
   } catch (error: any) {

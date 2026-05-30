@@ -9,7 +9,7 @@ import {
   Download, FileText, Filter, X, ChevronDown, Package, CalendarRange,
   ShoppingCart, Paperclip, Building2, Inbox, Pencil, Car, Fuel,
   HardHat, Hammer, BookOpen, CheckCircle2, AlertTriangle, BadgePercent,
-  CalendarDays, DollarSign
+  CalendarDays, DollarSign, Landmark
 } from 'lucide-react';
 import EmployeeModal from '../components/modals/EmployeeModal';
 import ExcelImportModal from '../components/modals/ExcelImportModal';
@@ -25,6 +25,8 @@ interface Entity {
   phone: string;
   unitHead?: string;
   unitHeadPhone?: string;
+  parentAdministration?: string;
+  propertyStatus?: string;
 }
 
 interface Distribution {
@@ -567,6 +569,26 @@ export default function EntityDetails() {
               </div>
               <p className="text-lg font-semibold text-foreground">{entity.unitHeadPhone}</p>
             </div>
+          )}
+
+          {entity.parentAdministration && (
+            <div className="rounded-xl border border-border bg-card p-4">
+              <div className="flex items-center gap-2 mb-2">
+                <Building2 className="w-5 h-5 text-primary" />
+                <span className="text-muted-foreground">الإدارة التابعة لها</span>
+              </div>
+              <p className="text-lg font-semibold text-foreground">{entity.parentAdministration}</p>
+            </div>
+          )}
+
+          {entity.propertyStatus && (
+            <button onClick={() => navigate(`/entities/${id}/property-status`)} className="rounded-xl border border-border bg-card p-4 text-right w-full hover:border-primary/40 hover:shadow-sm transition-all cursor-pointer">
+              <div className="flex items-center gap-2 mb-2">
+                <Landmark className="w-5 h-5 text-primary" />
+                <span className="text-muted-foreground">الوضعية العقارية</span>
+              </div>
+              <p className="text-lg font-semibold text-foreground">{entity.propertyStatus}</p>
+            </button>
           )}
 
           {!isSupplier && entityVehicles.length > 0 && (

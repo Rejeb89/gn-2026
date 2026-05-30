@@ -8,6 +8,8 @@ export const createEntity = async (data: {
   phone: string
   unitHead?: string
   unitHeadPhone?: string
+  parentAdministration?: string
+  propertyStatus?: string
 }, securityUnit?: string | null) => {
   return prisma.entity.create({
     data: {
@@ -19,6 +21,8 @@ export const createEntity = async (data: {
       unitHead: data.unitHead,
       unitHeadPhone: data.unitHeadPhone,
       securityUnit: securityUnit ?? null,
+      parentAdministration: data.parentAdministration,
+      propertyStatus: data.propertyStatus,
     }
   })
 }
@@ -47,6 +51,8 @@ export const updateEntity = async (id: number, data: {
   phone?: string
   unitHead?: string
   unitHeadPhone?: string
+  parentAdministration?: string
+  propertyStatus?: string
 }, securityUnit?: string | null) => {
   if (securityUnit) {
     const existing = await prisma.entity.findFirst({ where: { id, securityUnit } })
@@ -62,6 +68,8 @@ export const updateEntity = async (id: number, data: {
       phone: data.phone,
       unitHead: data.unitHead,
       unitHeadPhone: data.unitHeadPhone,
+      parentAdministration: data.parentAdministration,
+      propertyStatus: data.propertyStatus,
     }
   })
 }

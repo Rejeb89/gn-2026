@@ -19,6 +19,8 @@ interface Entity {
   phone: string
   unitHead?: string
   unitHeadPhone?: string
+  parentAdministration?: string
+  propertyStatus?: string
 }
 
 interface EntityModalProps {
@@ -35,8 +37,11 @@ export default function EntityModal({ isOpen, onClose, onSuccess, entity }: Enti
   const [phone, setPhone] = useState('')
   const [unitHead, setUnitHead] = useState('')
   const [unitHeadPhone, setUnitHeadPhone] = useState('')
+  const [parentAdministration, setParentAdministration] = useState('')
+  const [propertyStatus, setPropertyStatus] = useState('')
   const [error, setError] = useState<string | null>(null)
   const [loading, setLoading] = useState(false)
+  const showExtraFields = category === 'الوحدات الأمنية' || category === 'الادارات المركزية'
 
   useEffect(() => {
     if (entity) {
@@ -47,6 +52,8 @@ export default function EntityModal({ isOpen, onClose, onSuccess, entity }: Enti
       setPhone(entity.phone)
       setUnitHead(entity.unitHead || '')
       setUnitHeadPhone(entity.unitHeadPhone || '')
+      setParentAdministration(entity.parentAdministration || '')
+      setPropertyStatus(entity.propertyStatus || '')
     } else {
       resetForm()
     }
@@ -59,6 +66,8 @@ export default function EntityModal({ isOpen, onClose, onSuccess, entity }: Enti
     setPhone('')
     setUnitHead('')
     setUnitHeadPhone('')
+    setParentAdministration('')
+    setPropertyStatus('')
     setError(null)
   }
 
@@ -100,6 +109,8 @@ export default function EntityModal({ isOpen, onClose, onSuccess, entity }: Enti
           phone,
           unitHead: category === 'الوحدات الأمنية' ? unitHead : null,
           unitHeadPhone: category === 'الوحدات الأمنية' ? unitHeadPhone : null,
+          parentAdministration: showExtraFields ? parentAdministration : null,
+          propertyStatus: showExtraFields ? propertyStatus : null,
         })
       } else {
         await client.post('/entities', {
@@ -109,6 +120,8 @@ export default function EntityModal({ isOpen, onClose, onSuccess, entity }: Enti
           phone,
           unitHead: category === 'الوحدات الأمنية' ? unitHead : null,
           unitHeadPhone: category === 'الوحدات الأمنية' ? unitHeadPhone : null,
+          parentAdministration: showExtraFields ? parentAdministration : null,
+          propertyStatus: showExtraFields ? propertyStatus : null,
         })
       }
       onSuccess()
@@ -192,6 +205,35 @@ export default function EntityModal({ isOpen, onClose, onSuccess, entity }: Enti
                       placeholder="أدخل رقم الهاتف"
                       className="w-full border border-border bg-background text-foreground p-2 rounded-lg focus:outline-none focus:ring-2 focus:ring-primary/50"
                     />
+                  </div>
+                </>
+              )}
+
+              {showExtraFields && (
+                <>
+                  <div>
+                    <label className="block text-sm font-medium mb-1 text-foreground">الإدارة التابعة لها</label>
+                    <input
+                      type="text"
+                      value={parentAdministration}
+                      onChange={(e) => setParentAdministration(e.target.value)}
+                      placeholder="أدخل اسم الإدارة التابعة لها"
+                      className="w-full border border-border bg-background text-foreground p-2 rounded-lg focus:outline-none focus:ring-2 focus:ring-primary/50"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-sm font-medium mb-1 text-foreground">الوضعية العقارية</label>
+                    <select
+                      value={propertyStatus}
+                      onChange={(e) => setPropertyStatus(e.target.value)}
+                      className="w-full border border-border bg-background text-foreground p-2 rounded-lg focus:outline-none focus:ring-2 focus:ring-primary/50"
+                    >
+                      <option value="">اختر الوضعية العقارية</option>
+                      <option value="كراء">كراء</option>
+                      <option value="أملاك دولة">أملاك دولة</option>
+                      <option value="إدارية">إدارية</option>
+                      <option value="وزارة الداخلية">وزارة الداخلية</option>
+                    </select>
                   </div>
                 </>
               )}

@@ -15,7 +15,7 @@ const Sidebar: React.FC<SidebarProps> = ({ isOpen, onClose }) => {
   const navigate = useNavigate()
 
   const handleLogoClick = () => {
-    const targetPath = ['ADMIN', 'REGION_CHIEF', 'BATTALION_COMMANDER', 'DISTRICT_MANAGER'].includes(user?.role || '')
+    const targetPath = ['ADMIN', 'REGION_CHIEF', 'BATTALION_COMMANDER', 'DISTRICT_MANAGER', 'DEPARTMENT_MANAGER', 'ADMINISTRATION_HEAD'].includes(user?.role || '')
       ? '/monitoring'
       : '/'
     navigate(targetPath)
@@ -76,12 +76,15 @@ const Sidebar: React.FC<SidebarProps> = ({ isOpen, onClose }) => {
         <nav className="flex-1 overflow-y-auto p-3">
           <ul className="space-y-1">
             {(
-              user?.role === 'DISTRICT_MANAGER' ? [
-                { to: '/monitoring', icon: <Shield className="w-5 h-5" />, label: 'لوحة المراقبة' },
-                { to: '/projects',   icon: <HardHat className="w-5 h-5" />, label: 'المشاريع الجارية' },
+              user?.role === 'DISTRICT_MANAGER' || user?.role === 'DEPARTMENT_MANAGER' || user?.role === 'ADMINISTRATION_HEAD' ? [
+                { to: '/monitoring', icon: <Shield className="w-5 h-5" />,          label: 'لوحة المراقبة' },
+                { to: '/vehicles/all-broken', icon: <Car className="w-5 h-5" />,     label: 'الوسائل المعطبة' },
+                { to: '/projects/ongoing',    icon: <HardHat className="w-5 h-5" />, label: 'المشاريع الجارية' },
               ] :
               user?.role === 'ADMIN' ? [
                 { to: '/monitoring', icon: <Shield className="w-5 h-5" />,          label: 'لوحة المراقبة' },
+                { to: '/vehicles/all-broken', icon: <Car className="w-5 h-5" />,     label: 'الوسائل المعطبة' },
+                { to: '/projects/ongoing',    icon: <HardHat className="w-5 h-5" />, label: 'المشاريع الجارية' },
                 { to: '/calendar',   icon: <CalendarDays className="w-5 h-5" />,    label: 'الرزنامة' },
                 { to: '/settings',   icon: <Settings className="w-5 h-5" />,        label: 'الإعدادات' },
               ] : [

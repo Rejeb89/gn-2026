@@ -17,6 +17,24 @@ export const list = async (req: Request, res: Response) => {
   }
 }
 
+export const listBroken = async (req: Request, res: Response) => {
+  try {
+    const vehicles = await vehicleService.listBrokenVehicles(getSU(req))
+    res.json({ data: vehicles })
+  } catch (err: any) {
+    res.status(500).json({ error: err.message })
+  }
+}
+
+export const listBreakdownHistory = async (req: Request, res: Response) => {
+  try {
+    const vehicles = await vehicleService.listAllBreakdownHistory(getSU(req))
+    res.json({ data: vehicles })
+  } catch (err: any) {
+    res.status(500).json({ error: err.message })
+  }
+}
+
 export const getById = async (req: Request, res: Response) => {
   try {
     const vehicle = await vehicleService.getVehicleById(Number(req.params.id), getSU(req))

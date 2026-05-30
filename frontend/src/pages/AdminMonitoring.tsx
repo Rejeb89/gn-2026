@@ -21,6 +21,11 @@ import {
 
 /* ─── API helpers ─── */
 const fetchUnits = async () => (await client.get('/monitoring/units')).data.data
+const fetchBrokenVehicles = async () => (await client.get('/vehicles/broken')).data.data
+const fetchOngoingProjectsCount = async () => {
+  const res = await client.get('/projects')
+  return (res.data.data as any[]).filter((p: any) => p.status === 'WORK' || p.status === 'STUDY').length
+}
 const fetchUnitData = (unit: string, tab: string) => async () => {
   const encoded = encodeURIComponent(unit)
   return (await client.get(`/monitoring/units/${encoded}/${tab === 'overview' ? 'overview' : tab}`)).data.data
@@ -52,6 +57,8 @@ const ROLE_META: Record<string, { label: string; color: string }> = {
   REGION_CHIEF:        { label: 'رئيس منطقة',  color: 'bg-purple-100 text-purple-700' },
   BATTALION_COMMANDER: { label: 'آمر فوج',      color: 'bg-teal-100 text-teal-700' },
   DISTRICT_MANAGER:    { label: 'مدير اقليم',   color: 'bg-orange-100 text-orange-700' },
+  DEPARTMENT_MANAGER:  { label: 'مدير إدارة',   color: 'bg-rose-100 text-rose-700' },
+  ADMINISTRATION_HEAD: { label: 'رئيس إدارة',   color: 'bg-indigo-100 text-indigo-700' },
 }
 
 /* ═══════════════════════════════════════════════════════════════════ */
@@ -193,6 +200,9 @@ export default function AdminMonitoring() {
 /* ═══════════════════════════════════════════════════════════════════ */
 function UnitsList({ user, search, setSearch, onSelect }: { user: any; search: string; setSearch: (s: string) => void; onSelect: (u: string) => void }) {
   const { data: units = [], isLoading, refetch } = useQuery<UnitSummary[]>(['monitoring-units'], fetchUnits, { refetchInterval: 30000 })
+  const { data: brokenVehicles = [] } = useQuery<any[]>(['monitoring-broken-vehicles'], fetchBrokenVehicles, { refetchInterval: 20000 })
+  const { data: ongoingProjects = 0 } = useQuery<number>(['monitoring-ongoing-projects'], fetchOngoingProjectsCount, { refetchInterval: 30000 })
+  const navigate2 = useNavigate()
   const [detailUnit, setDetailUnit] = useState<UnitSummary | null>(null)
 
   const filtered = useMemo(() => {
@@ -225,17 +235,22 @@ function UnitsList({ user, search, setSearch, onSelect }: { user: any; search: s
         </div>
         {!isLoading && (
           <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 mt-5">
-            {[
-              { icon: <Shield className="w-5 h-5" />, v: units.length, l: 'وحدة أمنية' },
-              { icon: <Package className="w-5 h-5" />, v: totals.items, l: 'تجهيز' },
-              { icon: <Car className="w-5 h-5" />, v: totals.vehicles, l: 'وسيلة' },
-              { icon: <Users className="w-5 h-5" />, v: totals.users, l: 'مستخدم' },
-            ].map(s => (
-              <div key={s.l} className="bg-white/10 backdrop-blur-sm rounded-xl p-3 flex items-center gap-3">
-                <div className="p-1.5 bg-white/15 rounded-lg">{s.icon}</div>
-                <div><p className="text-lg font-extrabold">{s.v}</p><p className="text-[11px] text-white/70">{s.l}</p></div>
-              </div>
-            ))}
+            <div className="bg-white/10 backdrop-blur-sm rounded-xl p-3 flex items-center gap-3">
+              <div className="p-1.5 bg-white/15 rounded-lg"><Shield className="w-5 h-5" /></div>
+              <div><p className="text-lg font-extrabold">{units.length}</p><p className="text-[11px] text-white/70">وحدة أمنية</p></div>
+            </div>
+            <div className="bg-white/10 backdrop-blur-sm rounded-xl p-3 flex items-center gap-3">
+              <div className="p-1.5 bg-white/15 rounded-lg"><Package className="w-5 h-5" /></div>
+              <div><p className="text-lg font-extrabold">{totals.items}</p><p className="text-[11px] text-white/70">تجهيز</p></div>
+            </div>
+            <div className="bg-white/10 backdrop-blur-sm rounded-xl p-3 flex items-center gap-3 cursor-pointer hover:bg-white/20 transition-colors" onClick={() => navigate2('/vehicles/all-broken')}>
+              <div className="p-1.5 bg-white/15 rounded-lg"><Car className="w-5 h-5" /></div>
+              <div><p className="text-lg font-extrabold">{brokenVehicles.length}</p><p className="text-[11px] text-white/70">وسيلة معطبة</p></div>
+            </div>
+            <div className="bg-white/10 backdrop-blur-sm rounded-xl p-3 flex items-center gap-3 cursor-pointer hover:bg-white/20 transition-colors" onClick={() => navigate2('/projects/ongoing')}>
+              <div className="p-1.5 bg-white/15 rounded-lg"><HardHat className="w-5 h-5" /></div>
+              <div><p className="text-lg font-extrabold">{ongoingProjects}</p><p className="text-[11px] text-white/70">مشاريع جارية</p></div>
+            </div>
           </div>
         )}
       </div>
@@ -378,6 +393,7 @@ function UnitDetail({ unit, onBack }: { unit: string; onBack?: () => void }) {
 /*  Overview Tab                                                     */
 /* ═══════════════════════════════════════════════════════════════════ */
 function OverviewTab({ unit, onNavigate }: { unit: string; onNavigate: (tab: string) => void }) {
+  const navigate = useNavigate()
   const { data, isLoading } = useQuery(['monitoring', unit, 'overview'], fetchUnitData(unit, 'overview'), { refetchInterval: 20000 })
 
   if (isLoading) return <LoadingBlock />
@@ -417,7 +433,7 @@ function OverviewTab({ unit, onNavigate }: { unit: string; onNavigate: (tab: str
 
       <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
         {stats.map(s => (
-          <button key={s.label} onClick={() => onNavigate(s.tab)} className="bg-card border border-border rounded-xl p-4 flex items-center gap-3 hover:shadow-md hover:border-primary/30 hover:bg-primary/5 transition-all cursor-pointer text-right w-full">
+          <button key={s.label} onClick={() => s.tab === 'projects' ? navigate('/projects/ongoing') : onNavigate(s.tab)} className="bg-card border border-border rounded-xl p-4 flex items-center gap-3 hover:shadow-md hover:border-primary/30 hover:bg-primary/5 transition-all cursor-pointer text-right w-full">
             <div className={`p-2 bg-gradient-to-br ${s.color} rounded-lg text-white shrink-0`}>{s.icon}</div>
             <div><p className="text-xl font-extrabold text-foreground">{s.value}</p><p className="text-[11px] text-muted-foreground">{s.label}</p></div>
           </button>

@@ -61,6 +61,8 @@ const ROLE_META: Record<string, { label: string; color: string }> = {
   REGION_CHIEF:        { label: 'رئيس منطقة',  color: 'bg-purple-100 text-purple-700 border border-purple-200' },
   BATTALION_COMMANDER: { label: 'آمر فوج',      color: 'bg-teal-100 text-teal-700 border border-teal-200' },
   DISTRICT_MANAGER:    { label: 'مدير اقليم',   color: 'bg-orange-100 text-orange-700 border border-orange-200' },
+  DEPARTMENT_MANAGER:  { label: 'مدير إدارة',   color: 'bg-rose-100 text-rose-700 border border-rose-200' },
+  ADMINISTRATION_HEAD: { label: 'رئيس إدارة',   color: 'bg-indigo-100 text-indigo-700 border border-indigo-200' },
 }
 
 const AUDIT_ACTION_META: Record<string, {
@@ -308,6 +310,8 @@ function UserModal({ open, editing, onClose, onSaved, currentUser }: UserModalPr
                   <option value="REGION_CHIEF">رئيس منطقة</option>
                   <option value="BATTALION_COMMANDER">آمر فوج</option>
                   <option value="DISTRICT_MANAGER">مدير اقليم</option>
+                  <option value="DEPARTMENT_MANAGER">مدير إدارة</option>
+                  <option value="ADMINISTRATION_HEAD">رئيس إدارة</option>
                   <option value="ADMIN">مسؤول</option>
                 </select>
 
@@ -672,6 +676,8 @@ function UsersTab() {
             <option value="REGION_CHIEF">رئيس منطقة</option>
             <option value="BATTALION_COMMANDER">آمر فوج</option>
             <option value="DISTRICT_MANAGER">مدير اقليم</option>
+            <option value="DEPARTMENT_MANAGER">مدير إدارة</option>
+            <option value="ADMINISTRATION_HEAD">رئيس إدارة</option>
             <option value="USER">مستخدم</option>
           </select>
           <button
@@ -839,6 +845,7 @@ const AUDIT_FIELD_LABELS: Record<string, string> = {
 const AUDIT_ROLE_LABELS: Record<string, string> = {
   ADMIN: 'مسؤول', SECTION_CHIEF: 'رئيس قسم', USER: 'مستخدم',
   REGION_CHIEF: 'رئيس منطقة', BATTALION_COMMANDER: 'آمر فوج', DISTRICT_MANAGER: 'مدير اقليم',
+  DEPARTMENT_MANAGER: 'مدير إدارة', ADMINISTRATION_HEAD: 'رئيس إدارة',
 }
 
 function relativeTime(dateStr: string) {
