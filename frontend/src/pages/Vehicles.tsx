@@ -1,4 +1,5 @@
 import React, { useState, useMemo, useContext } from 'react'
+import { useNavigate } from 'react-router-dom'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import client from '../services/client'
 import { AuthContext } from '../context/AuthContext'
@@ -53,6 +54,7 @@ interface Vehicle {
 // ─── Component ────────────────────────────────────────────────────────────────
 export default function Vehicles() {
   const qc = useQueryClient()
+  const navigate = useNavigate()
   const { user } = useContext(AuthContext)
   const [search, setSearch]     = useState('')
   const [filterEntity, setFilterEntity] = useState('')
@@ -332,19 +334,27 @@ export default function Vehicles() {
 
       {/* Stats */}
       <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
-        {[
-          { label: 'إجمالي الوسائل',   value: vehicles.length,                                             icon: <Car className="w-4 h-4" />,                                  cls: '' },
-          { label: 'صالحة',             value: vehicles.filter(v => v.status !== 'BROKEN').length,          icon: <CheckCircle2 className="w-4 h-4 text-emerald-500" />,        cls: '' },
-          { label: 'معطبة',             value: vehicles.filter(v => v.status === 'BROKEN').length,          icon: <AlertTriangle className="w-4 h-4 text-destructive" />,       cls: '' },
-        ].map(s => (
-          <div key={s.label} className="rounded-xl border border-border bg-card px-4 py-3 flex items-center gap-3">
-            <div className="text-muted-foreground">{s.icon}</div>
-            <div>
-              <p className="text-2xl font-bold text-foreground">{s.value}</p>
-              <p className="text-xs text-muted-foreground">{s.label}</p>
-            </div>
+        <div className="rounded-xl border border-border bg-card px-4 py-3 flex items-center gap-3">
+          <div className="text-muted-foreground"><Car className="w-4 h-4" /></div>
+          <div>
+            <p className="text-2xl font-bold text-foreground">{vehicles.length}</p>
+            <p className="text-xs text-muted-foreground">إجمالي الوسائل</p>
           </div>
-        ))}
+        </div>
+        <div className="rounded-xl border border-border bg-card px-4 py-3 flex items-center gap-3">
+          <div className="text-muted-foreground"><CheckCircle2 className="w-4 h-4 text-emerald-500" /></div>
+          <div>
+            <p className="text-2xl font-bold text-foreground">{vehicles.filter(v => v.status !== 'BROKEN').length}</p>
+            <p className="text-xs text-muted-foreground">صالحة</p>
+          </div>
+        </div>
+        <div onClick={() => navigate('/vehicles/all-broken')} className="rounded-xl border border-border bg-card px-4 py-3 flex items-center gap-3 cursor-pointer hover:bg-muted/50 transition-colors">
+          <div className="text-muted-foreground"><AlertTriangle className="w-4 h-4 text-destructive" /></div>
+          <div>
+            <p className="text-2xl font-bold text-foreground">{vehicles.filter(v => v.status === 'BROKEN').length}</p>
+            <p className="text-xs text-muted-foreground">معطبة</p>
+          </div>
+        </div>
       </div>
 
       {/* Filters */}

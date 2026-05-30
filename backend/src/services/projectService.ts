@@ -2,9 +2,13 @@ import prisma from '../config/database'
 
 const entitySelect = { id: true, name: true, type: true, category: true }
 
-export const listProjects = async (securityUnit?: string | null, entityId?: number) => {
+export const listProjects = async (securityUnit?: string | null, entityId?: number, regionSecurityUnits?: string[]) => {
   const where: any = {}
-  if (securityUnit) where.securityUnit = securityUnit
+  if (securityUnit) {
+    where.securityUnit = securityUnit
+  } else if (regionSecurityUnits && regionSecurityUnits.length > 0) {
+    where.securityUnit = { in: regionSecurityUnits }
+  }
   if (entityId)     where.entityId = entityId
   return prisma.project.findMany({
     where,
@@ -60,9 +64,13 @@ export const deleteProject = async (id: number, securityUnit?: string | null) =>
   await prisma.project.delete({ where: { id } })
 }
 
-export const getProjectStats = async (securityUnit?: string | null) => {
+export const getProjectStats = async (securityUnit?: string | null, regionSecurityUnits?: string[]) => {
   const where: any = {}
-  if (securityUnit) where.securityUnit = securityUnit
+  if (securityUnit) {
+    where.securityUnit = securityUnit
+  } else if (regionSecurityUnits && regionSecurityUnits.length > 0) {
+    where.securityUnit = { in: regionSecurityUnits }
+  }
   const [total, byStatus, byType] = await Promise.all([
     prisma.project.count({ where }),
     prisma.project.groupBy({ by: ['status'], where, _count: true }),

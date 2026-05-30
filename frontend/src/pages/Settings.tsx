@@ -661,7 +661,7 @@ function UsersTab() {
             <input
               value={search}
               onChange={(e) => setSearch(e.target.value)}
-              placeholder="بحث باسم أو بريد..."
+              placeholder="بحث..."
               className="w-full rounded-lg border border-input bg-background pr-9 pl-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-ring"
             />
           </div>
@@ -1047,6 +1047,15 @@ const TABLE_LABELS: Record<string, { label: string; icon: string }> = {
   logs:              { label: 'السجلات',              icon: '🗂️' },
   budgets:           { label: 'الاعتمادات المالية',   icon: '💰' },
   budgetExpenses:    { label: 'مصاريف الاعتمادات',    icon: '🧾' },
+  vehicles:          { label: 'الوسائل',               icon: '🚗' },
+  vehicleBreakdowns: { label: 'أعطال الوسائل',         icon: '🔧' },
+  fuelRecords:       { label: 'سجلات المحروقات',       icon: '⛽' },
+  fuelPrices:        { label: 'أسعار المحروقات',       icon: '💵' },
+  projects:          { label: 'المشاريع',              icon: '🏗️' },
+  properties:        { label: 'العقارات',              icon: '🏛️' },
+  deliveryReceipts:  { label: 'وصولات التسليم',        icon: '📋' },
+  supplyRequests:    { label: 'طلبات التموين',         icon: '📝' },
+  auditLogs:         { label: 'سجل المراجعة',          icon: '📜' },
 }
 
 function DataTab() {
@@ -1159,6 +1168,15 @@ function DataTab() {
     { label: 'تفاصيل التسليم',       key: 'distributionItems', icon: '📄', color: 'bg-muted border-border text-muted-foreground'},
     { label: 'الاعتمادات المالية',   key: 'budgets',           icon: '💰', color: 'bg-yellow-50 border-yellow-100 text-yellow-700'},
     { label: 'مصاريف الاعتمادات',   key: 'budgetExpenses',    icon: '🧾', color: 'bg-amber-50  border-amber-100  text-amber-700' },
+    { label: 'الوسائل',              key: 'vehicles',          icon: '🚗', color: 'bg-cyan-50  border-cyan-100  text-cyan-700'  },
+    { label: 'أعطال الوسائل',        key: 'vehicleBreakdowns', icon: '🔧', color: 'bg-rose-50  border-rose-100  text-rose-700'  },
+    { label: 'سجلات المحروقات',      key: 'fuelRecords',       icon: '⛽', color: 'bg-lime-50  border-lime-100  text-lime-700'  },
+    { label: 'أسعار المحروقات',      key: 'fuelPrices',        icon: '💵', color: 'bg-emerald-50 border-emerald-100 text-emerald-700'},
+    { label: 'المشاريع',             key: 'projects',          icon: '🏗️', color: 'bg-violet-50 border-violet-100 text-violet-700'},
+    { label: 'العقارات',             key: 'properties',        icon: '🏛️', color: 'bg-stone-50 border-stone-100 text-stone-700'},
+    { label: 'وصولات التسليم',       key: 'deliveryReceipts',  icon: '📋', color: 'bg-sky-50   border-sky-100   text-sky-700'  },
+    { label: 'طلبات التموين',        key: 'supplyRequests',    icon: '📝', color: 'bg-pink-50  border-pink-100  text-pink-700'  },
+    { label: 'سجل المراجعة',         key: 'auditLogs',         icon: '📜', color: 'bg-slate-50 border-slate-100 text-slate-700'},
   ]
 
   return (

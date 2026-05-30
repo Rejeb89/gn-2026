@@ -1,5 +1,6 @@
 import { Request, Response } from 'express'
 import * as projectService from '../services/projectService'
+import prisma from '../config/database'
 
 const UNRESTRICTED_ROLES = ['ADMIN', 'REGION_CHIEF', 'BATTALION_COMMANDER', 'DISTRICT_MANAGER']
 const getSU = (req: Request) => {
@@ -7,10 +8,23 @@ const getSU = (req: Request) => {
   return UNRESTRICTED_ROLES.includes(u?.role) ? undefined : (u?.securityUnit ?? undefined)
 }
 
+async function getRegionSecurityUnits(req: Request): Promise<string[] | undefined> {
+  const user = (req as any).user
+  if (user.role !== 'DISTRICT_MANAGER') return undefined
+  if (!user.region || user.region.trim() === '') return []
+  const unitsInRegion = await prisma.user.findMany({
+    where: { region: user.region, securityUnit: { not: null } },
+    select: { securityUnit: true },
+    distinct: ['securityUnit'],
+  })
+  return unitsInRegion.map((u: any) => u.securityUnit).filter(Boolean)
+}
+
 export const list = async (req: Request, res: Response) => {
   try {
     const entityId = req.query.entityId ? Number(req.query.entityId) : undefined
-    const projects = await projectService.listProjects(getSU(req), entityId)
+    const regionUnits = await getRegionSecurityUnits(req)
+    const projects = await projectService.listProjects(getSU(req), entityId, regionUnits)
     res.json({ data: projects })
   } catch (err: any) {
     res.status(500).json({ error: err.message })
@@ -57,7 +71,8 @@ export const remove = async (req: Request, res: Response) => {
 
 export const stats = async (req: Request, res: Response) => {
   try {
-    const data = await projectService.getProjectStats(getSU(req))
+    const regionUnits = await getRegionSecurityUnits(req)
+    const data = await projectService.getProjectStats(getSU(req), regionUnits)
     res.json({ data })
   } catch (err: any) {
     res.status(500).json({ error: err.message })

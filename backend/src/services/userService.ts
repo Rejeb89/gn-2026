@@ -24,6 +24,11 @@ export const listUsers = (search?: string, role?: string, securityUnit?: string 
     where.OR = [
       { email: { contains: search, mode: 'insensitive' } },
       { name: { contains: search, mode: 'insensitive' } },
+      { personalNumber: { contains: search, mode: 'insensitive' } },
+      { securityUnit: { contains: search, mode: 'insensitive' } },
+      { region: { contains: search, mode: 'insensitive' } },
+      { regionChief: { contains: search, mode: 'insensitive' } },
+      { title: { contains: search, mode: 'insensitive' } },
     ]
   }
   if (role) {

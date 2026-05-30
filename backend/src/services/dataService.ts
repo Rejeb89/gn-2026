@@ -4,25 +4,44 @@ import { createAuditLog } from './auditService'
 
 /* ─── EXPORT ─── */
 export const exportData = async (actorEmail?: string, actorId?: number) => {
-  const [users, items, entities, employees, receptions, receptionItems, distributions, distributionItems, logs, budgets, budgetExpenses] =
-    await Promise.all([
-      prisma.user.findMany({ select: { id: true, email: true, name: true, role: true, createdAt: true } }),
-      prisma.item.findMany(),
-      prisma.entity.findMany(),
-      prisma.employee.findMany(),
-      prisma.reception.findMany(),
-      prisma.receptionItem.findMany(),
-      prisma.distribution.findMany(),
-      prisma.distributionItem.findMany(),
-      prisma.log.findMany({ orderBy: { createdAt: 'desc' } }),
-      prisma.budget.findMany(),
-      prisma.budgetExpense.findMany(),
-    ])
+  const [
+    users, items, entities, employees, receptions, receptionItems,
+    distributions, distributionItems, logs, budgets, budgetExpenses,
+    vehicles, vehicleBreakdowns, fuelRecords, fuelPrices,
+    projects, properties, deliveryReceipts, supplyRequests, auditLogs,
+  ] = await Promise.all([
+    prisma.user.findMany({ select: { id: true, email: true, name: true, role: true, personalNumber: true, securityUnit: true, region: true, regionChief: true, title: true, blocked: true, createdAt: true } }),
+    prisma.item.findMany(),
+    prisma.entity.findMany(),
+    prisma.employee.findMany(),
+    prisma.reception.findMany(),
+    prisma.receptionItem.findMany(),
+    prisma.distribution.findMany(),
+    prisma.distributionItem.findMany(),
+    prisma.log.findMany({ orderBy: { createdAt: 'desc' } }),
+    prisma.budget.findMany(),
+    prisma.budgetExpense.findMany(),
+    prisma.vehicle.findMany(),
+    prisma.vehicleBreakdown.findMany(),
+    prisma.fuelRecord.findMany(),
+    prisma.fuelPrice.findMany(),
+    prisma.project.findMany(),
+    prisma.property.findMany(),
+    prisma.deliveryReceipt.findMany(),
+    prisma.supplyRequest.findMany(),
+    prisma.auditLog.findMany(),
+  ])
 
   const payload = {
     exportedAt: new Date().toISOString(),
-    version: '2.0',
-    data: { users, items, entities, employees, receptions, receptionItems, distributions, distributionItems, logs, budgets, budgetExpenses },
+    version: '3.0',
+    data: {
+      users, items, entities, employees,
+      receptions, receptionItems, distributions, distributionItems,
+      logs, budgets, budgetExpenses,
+      vehicles, vehicleBreakdowns, fuelRecords, fuelPrices,
+      projects, properties, deliveryReceipts, supplyRequests, auditLogs,
+    },
   }
 
   await createAuditLog({
@@ -59,9 +78,15 @@ export const importData = async (
 
   // Replace mode: delete all in correct FK dependency order
   if (mode === 'replace') {
+    await prisma.monthlyFuelService.deleteMany()
+    await prisma.fuelRecord.deleteMany()
+    await prisma.vehicleBreakdown.deleteMany()
+    await prisma.vehicle.deleteMany()
+    await prisma.project.deleteMany()
+    await prisma.property.deleteMany()
+    await prisma.deliveryReceipt.deleteMany()
     await prisma.distributionItem.deleteMany()
     await prisma.receptionItem.deleteMany()
-    await prisma.deliveryReceipt.deleteMany()
     await prisma.distribution.deleteMany()
     await prisma.reception.deleteMany()
     await prisma.employee.deleteMany()
@@ -69,8 +94,11 @@ export const importData = async (
     await prisma.item.deleteMany()
     await prisma.log.deleteMany()
     await prisma.user.deleteMany()
+    await prisma.supplyRequest.deleteMany()
     await prisma.budgetExpense.deleteMany()
     await prisma.budget.deleteMany()
+    await prisma.fuelPrice.deleteMany()
+    await prisma.auditLog.deleteMany()
   }
 
   // Generate secure random password for imported users
@@ -94,7 +122,7 @@ export const importData = async (
         
         const created = await prisma.user.upsert({
           where: { id: user.id },
-          update: { email: user.email, name: user.name, role: user.role },
+          update: { email: user.email, name: user.name, role: user.role, personalNumber: user.personalNumber, securityUnit: user.securityUnit, region: user.region, regionChief: user.regionChief, title: user.title, blocked: user.blocked },
           create: { ...user, password: passwordHash },
         })
         
@@ -257,6 +285,133 @@ export const importData = async (
     stats.budgetExpenses = count
   }
 
+  // Supply Requests (depends on budgets)
+  if (Array.isArray(data.supplyRequests) && data.supplyRequests.length > 0) {
+    let count = 0
+    for (const raw of data.supplyRequests) {
+      const { budget: _b, createdAt: _ca, ...sr } = raw
+      if (!sr.id || !sr.budgetId) continue
+      if (Array.isArray(sr.attachments)) sr.attachments = JSON.stringify(sr.attachments)
+      try {
+        await prisma.supplyRequest.upsert({ where: { id: sr.id }, update: sr, create: sr })
+        count++
+      } catch { /* skip */ }
+    }
+    stats.supplyRequests = count
+  }
+
+  // Fuel Prices (no dependencies)
+  if (Array.isArray(data.fuelPrices) && data.fuelPrices.length > 0) {
+    let count = 0
+    for (const raw of data.fuelPrices) {
+      const { updatedAt: _ua, ...fp } = raw
+      if (!fp.id || !fp.fuelType) continue
+      try {
+        await prisma.fuelPrice.upsert({ where: { id: fp.id }, update: fp, create: fp })
+        count++
+      } catch { /* skip */ }
+    }
+    stats.fuelPrices = count
+  }
+
+  // Projects (depends on entities)
+  if (Array.isArray(data.projects) && data.projects.length > 0) {
+    let count = 0
+    for (const raw of data.projects) {
+      const { entity: _e, createdAt: _ca, updatedAt: _ua, ...proj } = raw
+      if (!proj.id || !proj.entityId) continue
+      try {
+        await prisma.project.upsert({ where: { id: proj.id }, update: proj, create: proj })
+        count++
+      } catch { /* skip */ }
+    }
+    stats.projects = count
+  }
+
+  // Properties (depends on entities)
+  if (Array.isArray(data.properties) && data.properties.length > 0) {
+    let count = 0
+    for (const raw of data.properties) {
+      const { entity: _e, createdAt: _ca, updatedAt: _ua, ...prop } = raw
+      if (!prop.id || !prop.entityId) continue
+      try {
+        await prisma.property.upsert({ where: { id: prop.id }, update: prop, create: prop })
+        count++
+      } catch { /* skip */ }
+    }
+    stats.properties = count
+  }
+
+  // Vehicles (depends on entities)
+  if (Array.isArray(data.vehicles) && data.vehicles.length > 0) {
+    let count = 0
+    for (const raw of data.vehicles) {
+      const { entity: _e, createdAt: _ca, updatedAt: _ua, breakdowns: _bd, fuelRecords: _fr, ...v } = raw
+      if (!v.id || !v.adminNumber || !v.entityId) continue
+      try {
+        await prisma.vehicle.upsert({ where: { id: v.id }, update: v, create: v })
+        count++
+      } catch { /* skip */ }
+    }
+    stats.vehicles = count
+  }
+
+  // Vehicle Breakdowns (depends on vehicles)
+  if (Array.isArray(data.vehicleBreakdowns) && data.vehicleBreakdowns.length > 0) {
+    let count = 0
+    for (const raw of data.vehicleBreakdowns) {
+      const { vehicle: _v, createdAt: _ca, ...vb } = raw
+      if (!vb.id || !vb.vehicleId) continue
+      try {
+        await prisma.vehicleBreakdown.upsert({ where: { id: vb.id }, update: vb, create: vb })
+        count++
+      } catch { /* skip */ }
+    }
+    stats.vehicleBreakdowns = count
+  }
+
+  // Fuel Records (depends on vehicles)
+  if (Array.isArray(data.fuelRecords) && data.fuelRecords.length > 0) {
+    let count = 0
+    for (const raw of data.fuelRecords) {
+      const { vehicle: _v, createdAt: _ca, updatedAt: _ua, ...fr } = raw
+      if (!fr.id || !fr.vehicleId) continue
+      try {
+        await prisma.fuelRecord.upsert({ where: { id: fr.id }, update: fr, create: fr })
+        count++
+      } catch { /* skip */ }
+    }
+    stats.fuelRecords = count
+  }
+
+  // Delivery Receipts (depends on distributions)
+  if (Array.isArray(data.deliveryReceipts) && data.deliveryReceipts.length > 0) {
+    let count = 0
+    for (const raw of data.deliveryReceipts) {
+      const { distribution: _d, createdBy: _cb, approvedBy: _ab, createdAt: _ca, updatedAt: _ua, ...dr } = raw
+      if (!dr.id || !dr.distributionId) continue
+      try {
+        await prisma.deliveryReceipt.upsert({ where: { id: dr.id }, update: dr, create: dr })
+        count++
+      } catch { /* skip */ }
+    }
+    stats.deliveryReceipts = count
+  }
+
+  // Audit Logs (no dependencies)
+  if (Array.isArray(data.auditLogs) && data.auditLogs.length > 0) {
+    let count = 0
+    for (const raw of data.auditLogs) {
+      const { createdAt: _ca, ...al } = raw
+      if (!al.id || !al.action) continue
+      try {
+        await prisma.auditLog.upsert({ where: { id: al.id }, update: al, create: al })
+        count++
+      } catch { /* skip */ }
+    }
+    stats.auditLogs = count
+  }
+
   // Reset PostgreSQL sequences
   try {
     await prisma.$executeRawUnsafe(`SELECT setval(pg_get_serial_sequence('"User"','id'), COALESCE((SELECT MAX(id) FROM "User"),0)+1,false)`)
@@ -270,6 +425,15 @@ export const importData = async (
     await prisma.$executeRawUnsafe(`SELECT setval(pg_get_serial_sequence('"Log"','id'), COALESCE((SELECT MAX(id) FROM "Log"),0)+1,false)`)
     await prisma.$executeRawUnsafe(`SELECT setval(pg_get_serial_sequence('"Budget"','id'), COALESCE((SELECT MAX(id) FROM "Budget"),0)+1,false)`)
     await prisma.$executeRawUnsafe(`SELECT setval(pg_get_serial_sequence('"BudgetExpense"','id'), COALESCE((SELECT MAX(id) FROM "BudgetExpense"),0)+1,false)`)
+    await prisma.$executeRawUnsafe(`SELECT setval(pg_get_serial_sequence('"Vehicle"','id'), COALESCE((SELECT MAX(id) FROM "Vehicle"),0)+1,false)`)
+    await prisma.$executeRawUnsafe(`SELECT setval(pg_get_serial_sequence('"VehicleBreakdown"','id'), COALESCE((SELECT MAX(id) FROM "VehicleBreakdown"),0)+1,false)`)
+    await prisma.$executeRawUnsafe(`SELECT setval(pg_get_serial_sequence('"FuelRecord"','id'), COALESCE((SELECT MAX(id) FROM "FuelRecord"),0)+1,false)`)
+    await prisma.$executeRawUnsafe(`SELECT setval(pg_get_serial_sequence('"FuelPrice"','id'), COALESCE((SELECT MAX(id) FROM "FuelPrice"),0)+1,false)`)
+    await prisma.$executeRawUnsafe(`SELECT setval(pg_get_serial_sequence('"Project"','id'), COALESCE((SELECT MAX(id) FROM "Project"),0)+1,false)`)
+    await prisma.$executeRawUnsafe(`SELECT setval(pg_get_serial_sequence('"Property"','id'), COALESCE((SELECT MAX(id) FROM "Property"),0)+1,false)`)
+    await prisma.$executeRawUnsafe(`SELECT setval(pg_get_serial_sequence('"DeliveryReceipt"','id'), COALESCE((SELECT MAX(id) FROM "DeliveryReceipt"),0)+1,false)`)
+    await prisma.$executeRawUnsafe(`SELECT setval(pg_get_serial_sequence('"SupplyRequest"','id'), COALESCE((SELECT MAX(id) FROM "SupplyRequest"),0)+1,false)`)
+    await prisma.$executeRawUnsafe(`SELECT setval(pg_get_serial_sequence('"AuditLog"','id'), COALESCE((SELECT MAX(id) FROM "AuditLog"),0)+1,false)`)
   } catch (seqErr: any) {
     console.error('[import] sequence reset error (non-fatal):', seqErr.message)
     importErrors.push('sequence_reset: ' + seqErr.message)
@@ -301,6 +465,12 @@ export const clearData = async (actorEmail?: string, actorId?: number) => {
     throw new Error('يجب أن يكون هناك مسؤول واحد على الأقل')
   }
 
+  await prisma.monthlyFuelService.deleteMany()
+  await prisma.fuelRecord.deleteMany()
+  await prisma.vehicleBreakdown.deleteMany()
+  await prisma.vehicle.deleteMany()
+  await prisma.project.deleteMany()
+  await prisma.property.deleteMany()
   await prisma.deliveryReceipt.deleteMany()
   await prisma.distributionItem.deleteMany()
   await prisma.receptionItem.deleteMany()
@@ -310,10 +480,12 @@ export const clearData = async (actorEmail?: string, actorId?: number) => {
   await prisma.entity.deleteMany()
   await prisma.item.deleteMany()
   await prisma.log.deleteMany()
+  await prisma.user.deleteMany({ where: { role: { not: 'ADMIN' } } })
+  await prisma.supplyRequest.deleteMany()
   await prisma.budgetExpense.deleteMany()
   await prisma.budget.deleteMany()
-  await prisma.supplyRequest.deleteMany()
-  await prisma.user.deleteMany({ where: { role: { not: 'ADMIN' } } })
+  await prisma.fuelPrice.deleteMany()
+  await prisma.auditLog.deleteMany()
 
   // Reset sequences
   try {
@@ -329,6 +501,14 @@ export const clearData = async (actorEmail?: string, actorId?: number) => {
     await prisma.$executeRawUnsafe(`SELECT setval(pg_get_serial_sequence('"BudgetExpense"','id'), 1, false)`)
     await prisma.$executeRawUnsafe(`SELECT setval(pg_get_serial_sequence('"DeliveryReceipt"','id'), 1, false)`)
     await prisma.$executeRawUnsafe(`SELECT setval(pg_get_serial_sequence('"SupplyRequest"','id'), 1, false)`)
+    await prisma.$executeRawUnsafe(`SELECT setval(pg_get_serial_sequence('"Vehicle"','id'), 1, false)`)
+    await prisma.$executeRawUnsafe(`SELECT setval(pg_get_serial_sequence('"VehicleBreakdown"','id'), 1, false)`)
+    await prisma.$executeRawUnsafe(`SELECT setval(pg_get_serial_sequence('"FuelRecord"','id'), 1, false)`)
+    await prisma.$executeRawUnsafe(`SELECT setval(pg_get_serial_sequence('"FuelPrice"','id'), 1, false)`)
+    await prisma.$executeRawUnsafe(`SELECT setval(pg_get_serial_sequence('"Project"','id'), 1, false)`)
+    await prisma.$executeRawUnsafe(`SELECT setval(pg_get_serial_sequence('"Property"','id'), 1, false)`)
+    await prisma.$executeRawUnsafe(`SELECT setval(pg_get_serial_sequence('"AuditLog"','id'), 1, false)`)
+    await prisma.$executeRawUnsafe(`SELECT setval(pg_get_serial_sequence('"MonthlyFuelService"','id'), 1, false)`)
   } catch (seqErr: any) {
     console.error('[clear-data] sequence reset error:', seqErr.message)
   }
@@ -354,18 +534,38 @@ export const clearData = async (actorEmail?: string, actorId?: number) => {
 
 /* ─── DATABASE STATS ─── */
 export const getDatabaseStats = async () => {
-  const [users, items, entities, employees, receptions, distributions, receptionItems, distributionItems, budgets, budgetExpenses] =
-    await Promise.all([
-      prisma.user.count(),
-      prisma.item.count(),
-      prisma.entity.count(),
-      prisma.employee.count(),
-      prisma.reception.count(),
-      prisma.distribution.count(),
-      prisma.receptionItem.count(),
-      prisma.distributionItem.count(),
-      prisma.budget.count(),
-      prisma.budgetExpense.count(),
-    ])
-  return { users, items, entities, employees, receptions, distributions, receptionItems, distributionItems, budgets, budgetExpenses }
+  const [
+    users, items, entities, employees,
+    receptions, distributions, receptionItems, distributionItems,
+    budgets, budgetExpenses,
+    vehicles, vehicleBreakdowns, fuelRecords, fuelPrices,
+    projects, properties, deliveryReceipts, supplyRequests, auditLogs,
+  ] = await Promise.all([
+    prisma.user.count(),
+    prisma.item.count(),
+    prisma.entity.count(),
+    prisma.employee.count(),
+    prisma.reception.count(),
+    prisma.distribution.count(),
+    prisma.receptionItem.count(),
+    prisma.distributionItem.count(),
+    prisma.budget.count(),
+    prisma.budgetExpense.count(),
+    prisma.vehicle.count(),
+    prisma.vehicleBreakdown.count(),
+    prisma.fuelRecord.count(),
+    prisma.fuelPrice.count(),
+    prisma.project.count(),
+    prisma.property.count(),
+    prisma.deliveryReceipt.count(),
+    prisma.supplyRequest.count(),
+    prisma.auditLog.count(),
+  ])
+  return {
+    users, items, entities, employees,
+    receptions, distributions, receptionItems, distributionItems,
+    budgets, budgetExpenses,
+    vehicles, vehicleBreakdowns, fuelRecords, fuelPrices,
+    projects, properties, deliveryReceipts, supplyRequests, auditLogs,
+  }
 }

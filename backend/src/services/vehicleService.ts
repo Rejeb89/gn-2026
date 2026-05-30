@@ -3,9 +3,13 @@ import { vehicleSchema, type CreateVehicleInput, type UpdateVehicleInput } from 
 
 export { vehicleSchema }
 
-export const listBrokenVehicles = async (securityUnit?: string | null) => {
+export const listBrokenVehicles = async (securityUnit?: string | null, regionSecurityUnits?: string[]) => {
   const where: any = { status: 'BROKEN' }
-  if (securityUnit) where.securityUnit = securityUnit
+  if (securityUnit) {
+    where.securityUnit = securityUnit
+  } else if (regionSecurityUnits && regionSecurityUnits.length > 0) {
+    where.securityUnit = { in: regionSecurityUnits }
+  }
   return prisma.vehicle.findMany({
     where,
     include: { entity: { select: { id: true, name: true, category: true } }, breakdowns: { orderBy: { createdAt: 'desc' } } },
@@ -13,9 +17,13 @@ export const listBrokenVehicles = async (securityUnit?: string | null) => {
   })
 }
 
-export const listAllBreakdownHistory = async (securityUnit?: string | null) => {
+export const listAllBreakdownHistory = async (securityUnit?: string | null, regionSecurityUnits?: string[]) => {
   const where: any = {}
-  if (securityUnit) where.securityUnit = securityUnit
+  if (securityUnit) {
+    where.securityUnit = securityUnit
+  } else if (regionSecurityUnits && regionSecurityUnits.length > 0) {
+    where.securityUnit = { in: regionSecurityUnits }
+  }
   const vehicles = await prisma.vehicle.findMany({
     where,
     include: {
